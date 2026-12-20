@@ -5,6 +5,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val ksPath = System.getenv("KEYSTORE_PATH") ?: (project.findProperty("keystore.path") as String?)
+val ksPassword = System.getenv("KEYSTORE_PASSWORD") ?: (project.findProperty("keystore.password") as String?)
+val keyAliasValue = System.getenv("KEY_ALIAS") ?: (project.findProperty("key.alias") as String?)
+val keyPasswordValue = System.getenv("KEY_PASSWORD") ?: (project.findProperty("key.password") as String?)
+
+val hasKeystore = ksPath != null && file(ksPath).exists()
+
 android {
     namespace = "com.notebook.app"
     compileSdk = 35
@@ -19,8 +26,22 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    signingConfigs {
+        if (hasKeystore) {
+            create("release") {
+                storeFile = file(ksPath!!)
+                storePassword = ksPassword ?: ""
+                keyAlias = keyAliasValue ?: "notebook"
+                keyPassword = keyPasswordValue ?: ""
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
