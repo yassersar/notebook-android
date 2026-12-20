@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,9 +16,13 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        run: |
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;34.0.0" "platform-tools"
+        run: |
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          "$SDKMANAGER" "platforms;android-35" "build-tools;34.0.0" "platform-tools"
       - uses: gradle/gradle-build-action@v3
         with:
           gradle-version: '8.9'
